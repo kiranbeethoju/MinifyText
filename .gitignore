@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE / editor
+.cursor/
+.vscode/
+.idea/
+
+# Local trained model weights (download or train via make train-local)
+outputs/
+
+# kompress-base reference clone — keep docs/config, skip nested git + large ONNX
+kompress-base/.git/
+kompress-base/onnx/
+
+# Secrets
+.env
+.env.*
+credentials.json
+
+# OS
+.DS_Store
+Thumbs.db

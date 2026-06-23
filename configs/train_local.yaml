@@ -1,0 +1,72 @@
+# ============================================================
+# MinifyText — Local training config (Apple M3 Pro)
+# ============================================================
+# OOM crash fix — three changes vs the original config:
+#   1. per_device_batch_size: 4 → 1   (4x less activation memory)
+#   2. max_length: 512 → 256          (4x less sequence memory)
+#   3. gradient_checkpointing: true   (recompute activations on backward;
+#                                      saves ~40% memory at ~20% speed cost)
+# Effective batch size is preserved at 32 via gradient_accumulation_steps: 32
+#
+# Expected runtime: ~20–40 min for 2000 steps on M3 Pro
+# ============================================================
+
+# --- Model ---
+backbone_model: "answerdotai/ModernBERT-base"
+token_head_hidden: 256
+span_cnn_hidden: 256
+span_kernel_sizes: [5, 3]
+entity_head_classes: 3
+span_weight: 0.4
+# Threshold for inference: token score >= threshold → keep.
+# Undertrained models output scores in 0.1–0.5 range, so 0.5 discards everything.
+# Lower to 0.3 here; raise to 0.5 after full cloud training.
+default_threshold: 0.3
+label_smoothing: 0.05
+
+# --- Data ---
+data_paths:
+  - "data/splits/train.jsonl"
+eval_data_paths:
+  - "data/splits/eval.jsonl"
+
+# --- Training duration ---
+max_steps: 2000
+num_epochs: 5     # ignored when max_steps is set
+
+# --- Batch settings ---
+# batch=1 × accum=32 → effective batch = 32 (same as before, much less peak memory)
+per_device_batch_size: 1
+gradient_accumulation_steps: 32
+
+# --- Sequence length ---
+# 256 is enough for SAMSum/news dialogues and saves 4x memory vs 512.
+# Increase to 512 only after adding more GPU headroom (e.g. close other apps).
+max_length: 256
+
+# --- Gradient checkpointing ---
+# Trades ~20% speed for ~40% memory savings. Critical on 18–36 GB unified memory.
+gradient_checkpointing: true
+
+# --- Optimizer ---
+learning_rate: 2.0e-5
+weight_decay: 0.01
+max_grad_norm: 1.0
+
+# --- LR schedule ---
+warmup_steps: 100
+min_lr_ratio: 0.1
+
+# --- Precision ---
+precision: "bf16"
+
+# --- Curriculum learning ---
+curriculum: true
+
+# --- Logging & saving ---
+log_steps: 20
+save_steps: 500
+eval_steps: 500
+
+# --- Output ---
+output_dir: "outputs/minifytext-local"

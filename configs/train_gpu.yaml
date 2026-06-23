@@ -1,0 +1,66 @@
+# ============================================================
+# MinifyText — Cloud GPU training config (A100 / H100)
+# ============================================================
+# Purpose: Full training run on 1M+ labeled samples.
+#
+# Estimated runtime:
+#   A100 (80GB):  ~10–14 hours for 1M samples, 5 epochs
+#   H100 (80GB):  ~6–8 hours for 1M samples, 5 epochs
+#
+# Cloud cost estimate:
+#   Vast.ai / RunPod A100: ~$1.50/hr → ~$15–21 total
+#   H100: ~$2.50/hr → ~$15–20 total
+# ============================================================
+
+# --- Model ---
+backbone_model: "answerdotai/ModernBERT-base"
+token_head_hidden: 256
+span_cnn_hidden: 256
+span_kernel_sizes: [5, 3]
+entity_head_classes: 3
+span_weight: 0.4
+default_threshold: 0.5
+label_smoothing: 0.05
+
+# --- Data ---
+data_paths:
+  - "data/splits/train.jsonl"
+eval_data_paths:
+  - "data/splits/eval.jsonl"
+
+# --- Training duration ---
+num_epochs: 5
+max_steps: null   # null = run full epochs
+
+# --- Batch settings ---
+# A100/H100 80GB can handle batch 32–64 at max_length 8192
+per_device_batch_size: 32
+gradient_accumulation_steps: 1   # effective batch = 32
+
+# --- Sequence length ---
+# Full context window — use the whole 8192 tokens
+max_length: 8192
+
+# --- Optimizer ---
+learning_rate: 2.0e-5
+weight_decay: 0.01
+max_grad_norm: 1.0
+
+# --- LR schedule ---
+warmup_steps: 500
+min_lr_ratio: 0.1
+
+# --- Precision ---
+# BF16 on A100/H100 (not FP16 — BF16 is more numerically stable for transformers)
+precision: "bf16"
+
+# --- Curriculum learning ---
+curriculum: true
+
+# --- Logging & saving ---
+log_steps: 100
+save_steps: 2000
+eval_steps: 1000
+
+# --- Output ---
+output_dir: "outputs/minifytext-v1"

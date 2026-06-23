@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MinifyText — AI-Powered Target Operating Model</title>
+<style>
+  :root {
+    --bg:        #0d1117;
+    --bg2:       #161b22;
+    --bg3:       #21262d;
+    --border:    #30363d;
+    --text:      #e6edf3;
+    --muted:     #8b949e;
+    --accent:    #58a6ff;
+    --green:     #3fb950;
+    --yellow:    #d29922;
+    --purple:    #bc8cff;
+    --orange:    #f0883e;
+    --red:       #f85149;
+    --teal:      #39d353;
+    --radius:    12px;
+    --gap:       20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 24px 64px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #1f6feb 0%, #388bfd 100%);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #58a6ff, #bc8cff, #3fb950);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* ── Summary strip ── */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--gap);
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .stat-card .val {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-card .val.green { color: var(--green); }
+  .stat-card .val.purple { color: var(--purple); }
+  .stat-card .val.orange { color: var(--orange); }
+  .stat-card .val.teal { color: var(--teal); }
+  .stat-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+  /* ── Section title ── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Pipeline ── */
+  .pipeline {
+    display: flex;
+    gap: 0;
+    margin-bottom: 48px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .pipe-stage {
+    flex: 1;
+    min-width: 160px;
+    position: relative;
+  }
+  .pipe-stage:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-top: 28px solid transparent;
+    border-bottom: 28px solid transparent;
+    border-left: 20px solid var(--bg);
+    z-index: 2;
+  }
+  .pipe-inner {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 18px 20px 18px 30px;
+    height: 100%;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .pipe-stage:first-child .pipe-inner { border-radius: var(--radius) 0 0 var(--radius); padding-left: 20px; }
+  .pipe-stage:last-child .pipe-inner  { border-radius: 0 var(--radius) var(--radius) 0; }
+  .pipe-inner:hover { background: var(--bg3); }
+  .pipe-num {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .pipe-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .pipe-sub {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .pipe-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+  .status-done    { background: rgba(63,185,80,.15);  color: var(--green);  }
+  .status-active  { background: rgba(88,166,255,.15); color: var(--accent); animation: pulse 1.8s infinite; }
+  .status-waiting { background: rgba(139,148,158,.12); color: var(--muted); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* ── Stage detail cards ── */
+  .stages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: var(--gap);
+    margin-bottom: 48px;
+  }
+  .stage-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .stage-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .stage-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .stage-card-header h3 { font-size: 15px; font-weight: 700; }
+  .stage-card-header .cmd {
+    margin-top: 2px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg3);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .stage-card-body { padding: 16px 20px; }
+  .stage-card-body p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+
+  .detail-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .detail-list li {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12.5px; color: var(--text); line-height: 1.5;
+  }
+  .detail-list li::before { content: '▸'; color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+  .detail-list li span.tag {
+    font-family: monospace; font-size: 11px;
+    background: var(--bg3); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 4px; color: var(--purple); white-space: nowrap;
+  }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .metric-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .metric-box .mv { font-size: 17px; font-weight: 800; color: var(--green); }
+  .metric-box .mk { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Architecture ── */
+  .arch-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 48px;
+  }
+  .arch-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .arch-node {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    text-align: center;
+    min-width: 100px;
+  }
+  .arch-node .an-title { font-weight: 700; margin-bottom: 3px; }
+  .arch-node .an-sub { font-size: 10px; color: var(--muted); }
+  .arch-arrow { color: var(--muted); font-size: 18px; }
+  .arch-heads {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .head-chip {
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .head-token  { background: rgba(88,166,255,.1);  border: 1px solid rgba(88,166,255,.3);  color: var(--accent); }
+  .head-span   { background: rgba(188,140,255,.1); border: 1px solid rgba(188,140,255,.3); color: var(--purple); }
+  .head-entity { background: rgba(63,185,80,.1);   border: 1px solid rgba(63,185,80,.3);   color: var(--green); }
+
+  /* ── Domain matrix ── */
+  .domain-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--gap);
+    margin-bottom: 48px;
+  }
+  .domain-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .domain-card .dom-icon { font-size: 24px; margin-bottom: 8px; }
+  .domain-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .domain-card .dom-prompt {
+    font-size: 10px; color: var(--accent);
+    font-family: monospace;
+    background: var(--bg3);
+    padding: 2px 6px; border-radius: 4px;
+    display: inline-block; margin-bottom: 8px;
+  }
+  .domain-card p { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .target-ratio {
+    margin-top: 10px;
+    font-size: 11px; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ratio-bar {
+    height: 4px; background: var(--bg3); border-radius: 2px;
+    margin-top: 4px; overflow: hidden;
+  }
+  .ratio-fill { height: 100%; border-radius: 2px; }
+
+  /* ── Roadmap ── */
+  .roadmap { margin-bottom: 48px; }
+  .roadmap-phases {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--gap);
+  }
+  .phase-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .phase-card .phase-num {
+    font-size: 10px; font-weight: 800; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .phase-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .phase-card .phase-sub { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .checklist { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .checklist li { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; }
+  .checklist li .chk { flex-shrink: 0; margin-top: 1px; }
+  .chk-done { color: var(--green); }
+  .chk-todo { color: var(--muted); }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  code {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--purple);
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<div class="header">
+  <div class="badge">Target Operating Model</div>
+  <h1>MinifyText AI Pipeline</h1>
+  <p>End-to-end operating model for building, training, and deploying a token-level LLM context compressor — from raw data to production model.</p>
+</div>
+
+<!-- ══════════════ KPI STRIP ══════════════ -->
+<div class="summary-strip">
+  <div class="stat-card">
+    <div class="val">150M</div>
+    <div class="label">Model Params</div>
+  </div>
+  <div class="stat-card">
+    <div class="val green">1,700+</div>
+    <div class="label">Labeled Samples</div>
+  </div>
+  <div class="stat-card">
+    <div class="val purple">0.71</div>
+    <div class="label">ROUGE-L (proto)</div>
+  </div>
+  <div class="stat-card">
+    <div class="val orange">32%</div>
+    <div class="label">Tokens Saved</div>
+  </div>
+  <div class="stat-card">
+    <div class="val teal">5</div>
+    <div class="label">Domains</div>
+  </div>
+  <div class="stat-card">
+    <div class="val">18</div>
+    <div class="label">Datasets</div>
+  </div>
+</div>
+
+<!-- ══════════════ PIPELINE FLOW ══════════════ -->
+<div class="section-title">Pipeline Flow</div>
+<div class="pipeline">
+
+  <div class="pipe-stage">
+    <div class="pipe-inner">
+      <div class="pipe-num" style="color:#58a6ff">Step 1</div>
+      <div class="pipe-name">Label</div>
+      <div class="pipe-sub">LLM labels raw text via Ollama</div>
+      <div class="pipe-status status-done">✓ Done</div>
+    </div>
+  </div>
+
+  <div class="pipe-stage">
+    <div class="pipe-inner">
+      <div class="pipe-num" style="color:#3fb950">Step 2</div>
+      <div class="pipe-name">Prepare</div>
+      <div class="pipe-sub">Validate + train/eval split</div>
+      <div class="pipe-status status-done">✓ Done</div>
+    </div>
+  </div>
+
+  <div class="pipe-stage">
+    <div class="pipe-inner">
+      <div class="pipe-num" style="color:#f0883e">Step 3</div>
+      <div class="pipe-name">Train</div>
+      <div class="pipe-sub">ModernBERT fine-tune on MPS</div>
+      <div class="pipe-status status-active">⬤ Running</div>
+    </div>
+  </div>
+
+  <div class="pipe-stage">
+    <div class="pipe-inner">
+      <div class="pipe-num" style="color:#bc8cff">Step 4</div>
+      <div class="pipe-name">Eval</div>
+      <div class="pipe-sub">ROUGE-L + BERTScore</div>
+      <div class="pipe-status status-waiting">⏳ Waiting</div>
+    </div>
+  </div>
+
+  <div class="pipe-stage">
+    <div class="pipe-inner">
+      <div class="pipe-num" style="color:#d29922">Step 5</div>
+      <div class="pipe-name">Test</div>
+      <div class="pipe-sub">Inference smoke test</div>
+      <div class="pipe-status status-waiting">⏳ Waiting</div>
+    </div>
+  </div>
+
+  <div class="pipe-stage">
+    <div class="pipe-inner">
+      <div class="pipe-num" style="color:#f85149">Step 6</div>
+      <div class="pipe-name">Scale</div>
+      <div class="pipe-sub">A100/H100 full training run</div>
+      <div class="pipe-status status-waiting">⏳ Planned</div>
+    </div>
+  </div>
+
+  <div class="pipe-stage">
+    <div class="pipe-inner" style="border-radius: 0 var(--radius) var(--radius) 0;">
+      <div class="pipe-num" style="color:#39d353">Step 7</div>
+      <div class="pipe-name">Publish</div>
+      <div class="pipe-sub">HuggingFace + pip release</div>
+      <div class="pipe-status status-waiting">⏳ Planned</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ MODEL ARCHITECTURE ══════════════ -->
+<div class="section-title">Model Architecture — Triple-Head ModernBERT</div>
+<div class="arch-box">
+  <div style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6">
+    MinifyText wraps <code>answerdotai/ModernBERT-base</code> (150M params, 8192-token context) with three specialised scoring heads.
+    Each token receives a soft float score [0,1] — the whole word is kept or dropped based on the average score of its BPE pieces.
+  </div>
+  <div class="arch-flow">
+    <div class="arch-node">
+      <div class="an-title">Input Text</div>
+      <div class="an-sub">Up to 8192 tokens</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node">
+      <div class="an-title">ModernBERT-base</div>
+      <div class="an-sub">22 layers · 768 hidden</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-heads">
+      <div class="head-chip head-token">
+        Token Head<br/><span style="font-weight:400;font-size:10px">Linear 768→256→1 + Sigmoid</span>
+      </div>
+      <div class="head-chip head-span">
+        Span Head<br/><span style="font-weight:400;font-size:10px">Conv1d 768→256→1 + Sigmoid</span>
+      </div>
+      <div class="head-chip head-entity">
+        Entity Head<br/><span style="font-weight:400;font-size:10px">Linear 768→3 classes</span>
+      </div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node">
+      <div class="an-title">Combined Score</div>
+      <div class="an-sub">token + span + entity boost</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node" style="border-color:var(--green)">
+      <div class="an-title" style="color:var(--green)">Compressed Text</div>
+      <div class="an-sub">score ≥ threshold</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ STAGE DETAIL CARDS ══════════════ -->
+<div class="section-title">Stage Details</div>
+<div class="stages-grid">
+
+  <!-- LABEL -->
+  <div class="stage-card">
+    <div class="stage-card-header">
+      <div class="stage-icon" style="background:rgba(88,166,255,.1)">🏷️</div>
+      <div>
+        <h3>Stage 1 — Label</h3>
+        <div class="cmd">make label</div>
+      </div>
+    </div>
+    <div class="stage-card-body">
+      <p>Raw text from HuggingFace datasets is sent to a local Ollama LLM which performs <strong>extractive compression</strong> — selecting words character-for-character without rephrasing. Word-level soft labels (0 or 1) are aligned back to the original text.</p>
+      <ul class="detail-list">
+        <li>LLM backend: <span class="tag">qwen2.5:1.5b</span> via Ollama (free, local)</li>
+        <li>4 domain-specific prompts: <span class="tag">nl</span> <span class="tag">tech_doc</span> <span class="tag">code</span> <span class="tag">structured</span></li>
+        <li>Two-tier alignment: exact match → 5-char stem prefix fuzzy</li>
+        <li>Dynamic <span class="tag">num_predict</span> cap prevents hallucination</li>
+        <li>Output: JSONL files per dataset in <span class="tag">data/labeled/</span></li>
+      </ul>
+      <div class="metrics-row">
+        <div class="metric-box"><div class="mv">1,700</div><div class="mk">Total samples</div></div>
+        <div class="metric-box"><div class="mv">~0.5s</div><div class="mk">Per sample</div></div>
+        <div class="metric-box"><div class="mv">$0</div><div class="mk">API cost</div></div>
+        <div class="metric-box"><div class="mv">5</div><div class="mk">Datasets</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREPARE -->
+  <div class="stage-card">
+    <div class="stage-card-header">
+      <div class="stage-icon" style="background:rgba(63,185,80,.1)">⚙️</div>
+      <div>
+        <h3>Stage 2 — Prepare</h3>
+        <div class="cmd">make prepare</div>
+      </div>
+    </div>
+    <div class="stage-card-body">
+      <p>Validates every labeled JSONL record, removes samples with empty text or malformed label arrays, then produces a deterministic 90/10 train/eval split.</p>
+      <ul class="detail-list">
+        <li>Validates label length matches tokenised text length</li>
+        <li>Drops keep ratio &lt; 5% or &gt; 95% (degenerate samples)</li>
+        <li>90% → <span class="tag">data/splits/train.jsonl</span></li>
+        <li>10% → <span class="tag">data/splits/eval.jsonl</span></li>
+        <li>Deterministic shuffle seed for reproducibility</li>
+      </ul>
+      <div class="metrics-row">
+        <div class="metric-box"><div class="mv">&lt;1s</div><div class="mk">Runtime</div></div>
+        <div class="metric-box"><div class="mv">90/10</div><div class="mk">Split ratio</div></div>
+        <div class="metric-box"><div class="mv">~93</div><div class="mk">Eval samples</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRAIN -->
+  <div class="stage-card">
+    <div class="stage-card-header">
+      <div class="stage-icon" style="background:rgba(240,136,62,.1)">🧠</div>
+      <div>
+        <h3>Stage 3 — Train</h3>
+        <div class="cmd">make train-local</div>
+      </div>
+    </div>
+    <div class="stage-card-body">
+      <p>Fine-tunes the triple-head ModernBERT model using soft BCE + entity cross-entropy loss. Runs on Apple M3 Pro MPS with memory optimisations; the same config works on A100/H100 CUDA with larger batch sizes.</p>
+      <ul class="detail-list">
+        <li>Backbone: <span class="tag">answerdotai/ModernBERT-base</span> frozen then unfrozen</li>
+        <li>Loss: soft BCE + 0.3× aux token BCE + 0.2× entity CE</li>
+        <li>Batch: <span class="tag">1 × accum 32</span> = eff. batch 32 | seq len 256</li>
+        <li>Gradient checkpointing: saves ~40% MPS memory</li>
+        <li>Ollama auto-unloaded before training (frees ~5 GB)</li>
+        <li>Curriculum learning: short texts first for stable early loss</li>
+      </ul>
+      <div class="metrics-row">
+        <div class="metric-box"><div class="mv">2000</div><div class="mk">Max steps</div></div>
+        <div class="metric-box"><div class="mv">BF16</div><div class="mk">Precision</div></div>
+        <div class="metric-box"><div class="mv">~25m</div><div class="mk">M3 Pro ETA</div></div>
+        <div class="metric-box"><div class="mv">576M</div><div class="mk">Checkpoint</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVAL -->
+  <div class="stage-card">
+    <div class="stage-card-header">
+      <div class="stage-icon" style="background:rgba(188,140,255,.1)">📊</div>
+      <div>
+        <h3>Stage 4 — Eval</h3>
+        <div class="cmd">make eval</div>
+      </div>
+    </div>
+    <div class="stage-card-body">
+      <p>Evaluates the trained model on the held-out eval split. Reports ROUGE-L (surface content retention) and optionally BERTScore F1 (semantic similarity). <code>make eval-full</code> also runs BERTScore.</p>
+      <ul class="detail-list">
+        <li>ROUGE-L via <span class="tag">rouge_score</span> (instant, no download)</li>
+        <li>BERTScore via <span class="tag">bert-base-uncased</span> (440 MB, one-time)</li>
+        <li>Threshold <span class="tag">0.3</span> used for local prototype eval</li>
+        <li>Reports avg compression ratio + tokens saved across all samples</li>
+      </ul>
+      <div class="metrics-row">
+        <div class="metric-box"><div class="mv" style="color:var(--accent)">0.71</div><div class="mk">ROUGE-L now</div></div>
+        <div class="metric-box"><div class="mv" style="color:var(--green)">0.85+</div><div class="mk">ROUGE-L target</div></div>
+        <div class="metric-box"><div class="mv" style="color:var(--purple)">0.65</div><div class="mk">BERTScore now</div></div>
+        <div class="metric-box"><div class="mv" style="color:var(--orange)">0.88+</div><div class="mk">BERTScore target</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEST -->
+  <div class="stage-card">
+    <div class="stage-card-header">
+      <div class="stage-icon" style="background:rgba(210,153,34,.1)">🔬</div>
+      <div>
+        <h3>Stage 5 — Test</h3>
+        <div class="cmd">make test</div>
+      </div>
+    </div>
+    <div class="stage-card-body">
+      <p>Runs 3 domain-specific inference samples (code, news, dialogue) and reports per-domain compression ratio + score distribution. Flags degenerate outputs with WARN and advises on threshold tuning.</p>
+      <ul class="detail-list">
+        <li>Checks score range, mean, and per-threshold token counts</li>
+        <li>Validates 10–90% keep range (fails gracefully outside)</li>
+        <li>Also available: <span class="tag">python3.11 examples/demo.py</span> for 5-domain demo</li>
+        <li>Word-level decoding — no subword merge artefacts</li>
+      </ul>
+      <div class="metrics-row">
+        <div class="metric-box"><div class="mv">3</div><div class="mk">Test domains</div></div>
+        <div class="metric-box"><div class="mv">&lt;10s</div><div class="mk">Runtime</div></div>
+        <div class="metric-box"><div class="mv">0.3</div><div class="mk">Default thresh</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCALE -->
+  <div class="stage-card">
+    <div class="stage-card-header">
+      <div class="stage-icon" style="background:rgba(248,81,73,.1)">🚀</div>
+      <div>
+        <h3>Stage 6 — Scale (Cloud GPU)</h3>
+        <div class="cmd">make train-gpu</div>
+      </div>
+    </div>
+    <div class="stage-card-body">
+      <p>Upload labeled data to a cloud GPU instance and run the full training config: batch 32, seq len 8192, Flash Attention 2 enabled. Targets 1M+ samples across all 18 datasets.</p>
+      <ul class="detail-list">
+        <li>GPU: A100 80GB (Vast.ai ~$1.50/hr) or H100 (RunPod ~$2.50/hr)</li>
+        <li>Batch: <span class="tag">32 × 1</span> = eff. batch 32 | seq 8192 (full context)</li>
+        <li>Flash Attention 2 enabled automatically on CUDA</li>
+        <li>Expected ~12 hrs on A100 → ~$18 total cost</li>
+        <li>Targets loss &lt; 0.5 and ROUGE-L &gt; 0.85</li>
+      </ul>
+      <div class="metrics-row">
+        <div class="metric-box"><div class="mv">~12h</div><div class="mk">A100 runtime</div></div>
+        <div class="metric-box"><div class="mv">~$18</div><div class="mk">Est. cost</div></div>
+        <div class="metric-box"><div class="mv">1M+</div><div class="mk">Samples target</div></div>
+        <div class="metric-box"><div class="mv">8192</div><div class="mk">Max seq len</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ DOMAIN COVERAGE ══════════════ -->
+<div class="section-title">Domain Coverage &amp; Target Compression</div>
+<div class="domain-grid">
+
+  <div class="domain-card">
+    <div class="dom-icon">📰</div>
+    <h4>News / Articles</h4>
+    <div class="dom-prompt">nl prompt</div>
+    <p>XSum, CNN/DailyMail. Dense factual content — dates, numbers, named entities must be kept.</p>
+    <div class="target-ratio">
+      <span>Target keep ratio</span><strong style="color:var(--accent)">45–55%</strong>
+    </div>
+    <div class="ratio-bar"><div class="ratio-fill" style="width:50%;background:var(--accent)"></div></div>
+  </div>
+
+  <div class="domain-card">
+    <div class="dom-icon">💬</div>
+    <h4>Dialogue / Chat</h4>
+    <div class="dom-prompt">nl prompt</div>
+    <p>SAMSum, OpenAssistant, UltraChat. Keep speaker turns, questions, key decisions.</p>
+    <div class="target-ratio">
+      <span>Target keep ratio</span><strong style="color:var(--green)">50–60%</strong>
+    </div>
+    <div class="ratio-bar"><div class="ratio-fill" style="width:55%;background:var(--green)"></div></div>
+  </div>
+
+  <div class="domain-card">
+    <div class="dom-icon">📄</div>
+    <h4>Technical Docs / API</h4>
+    <div class="dom-prompt">tech_doc prompt</div>
+    <p>Class descriptions, method docs, API references. Keep identifiers, actions, parameters.</p>
+    <div class="target-ratio">
+      <span>Target keep ratio</span><strong style="color:var(--purple)">40–55%</strong>
+    </div>
+    <div class="ratio-bar"><div class="ratio-fill" style="width:47%;background:var(--purple)"></div></div>
+  </div>
+
+  <div class="domain-card">
+    <div class="dom-icon">💻</div>
+    <h4>Source Code</h4>
+    <div class="dom-prompt">code prompt</div>
+    <p>Python, JS from The Stack, CommitPack. Keep identifiers, keywords, numbers. Drop boilerplate comments.</p>
+    <div class="target-ratio">
+      <span>Target keep ratio</span><strong style="color:var(--orange)">50–80%</strong>
+    </div>
+    <div class="ratio-bar"><div class="ratio-fill" style="width:65%;background:var(--orange)"></div></div>
+  </div>
+
+  <div class="domain-card">
+    <div class="dom-icon">📋</div>
+    <h4>Structured Data</h4>
+    <div class="dom-prompt">structured prompt</div>
+    <p>JSON, YAML, config files. Always keep keys and values. Drop punctuation and whitespace tokens.</p>
+    <div class="target-ratio">
+      <span>Target keep ratio</span><strong style="color:var(--teal)">60–85%</strong>
+    </div>
+    <div class="ratio-bar"><div class="ratio-fill" style="width:72%;background:var(--teal)"></div></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ ROADMAP ══════════════ -->
+<div class="section-title">Development Roadmap</div>
+<div class="roadmap">
+  <div class="roadmap-phases">
+
+    <div class="phase-card">
+      <div class="phase-num" style="color:var(--green)">Phase 1 — Local Prototype</div>
+      <h4>Mac M3 Pro · Done</h4>
+      <div class="phase-sub">Validate architecture and pipeline end-to-end</div>
+      <ul class="checklist">
+        <li><span class="chk chk-done">✓</span> Triple-head ModernBERT architecture</li>
+        <li><span class="chk chk-done">✓</span> Ollama labeling pipeline (free)</li>
+        <li><span class="chk chk-done">✓</span> MPS training with gradient checkpointing</li>
+        <li><span class="chk chk-done">✓</span> Word-level compression (no subword artefacts)</li>
+        <li><span class="chk chk-done">✓</span> 4-domain prompt system (nl / tech_doc / code / structured)</li>
+        <li><span class="chk chk-done">✓</span> ROUGE-L eval 0.71 on 93 samples</li>
+        <li><span class="chk chk-done">✓</span> Makefile full automation</li>
+      </ul>
+    </div>
+
+    <div class="phase-card">
+      <div class="phase-num" style="color:var(--accent)">Phase 2 — Data Scale-Up</div>
+      <h4>Expand to 10K+ samples</h4>
+      <div class="phase-sub">Improve coverage across all 18 datasets</div>
+      <ul class="checklist">
+        <li><span class="chk chk-done">✓</span> 1,700 samples labeled (5 datasets)</li>
+        <li><span class="chk chk-todo">○</span> Add The Stack, CommitPack (code)</li>
+        <li><span class="chk chk-todo">○</span> Add GovReport, ArXiv, PubMed (long docs)</li>
+        <li><span class="chk chk-todo">○</span> Add MS-MARCO (RAG context)</li>
+        <li><span class="chk chk-todo">○</span> Add MeetingBank (meeting transcripts)</li>
+        <li><span class="chk chk-todo">○</span> Reach 10K+ labeled samples total</li>
+      </ul>
+    </div>
+
+    <div class="phase-card">
+      <div class="phase-num" style="color:var(--orange)">Phase 3 — Cloud Training</div>
+      <h4>A100 / H100 Full Run</h4>
+      <div class="phase-sub">~$18 on Vast.ai or RunPod</div>
+      <ul class="checklist">
+        <li><span class="chk chk-todo">○</span> Upload 1M+ labeled samples</li>
+        <li><span class="chk chk-todo">○</span> Full context 8192 tokens</li>
+        <li><span class="chk chk-todo">○</span> Flash Attention 2 on CUDA</li>
+        <li><span class="chk chk-todo">○</span> Target ROUGE-L &gt; 0.85</li>
+        <li><span class="chk chk-todo">○</span> Target 40–50% avg token reduction</li>
+        <li><span class="chk chk-todo">○</span> Loss &lt; 0.5 across all domains</li>
+      </ul>
+    </div>
+
+    <div class="phase-card">
+      <div class="phase-num" style="color:var(--purple)">Phase 4 — Launch</div>
+      <h4>Public Release</h4>
+      <div class="phase-sub">HuggingFace + PyPI</div>
+      <ul class="checklist">
+        <li><span class="chk chk-todo">○</span> Push model to HuggingFace Hub</li>
+        <li><span class="chk chk-todo">○</span> <code>pip install minifytext</code> on PyPI</li>
+        <li><span class="chk chk-todo">○</span> HuggingFace Spaces interactive demo</li>
+        <li><span class="chk chk-todo">○</span> Benchmark vs LLMLingua-2 &amp; kompress-base</li>
+        <li><span class="chk chk-todo">○</span> Blog post / paper submission</li>
+        <li><span class="chk chk-todo">○</span> Multilingual v2 (mDeBERTa backbone)</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════ COMPARISON ══════════════ -->
+<div class="section-title">Competitive Positioning</div>
+<div style="overflow-x:auto;margin-bottom:48px">
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+  <thead>
+    <tr style="background:var(--bg3);color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.8px">
+      <th style="padding:12px 16px;text-align:left;border:1px solid var(--border)">Feature</th>
+      <th style="padding:12px 16px;text-align:center;border:1px solid var(--border)">kompress-base</th>
+      <th style="padding:12px 16px;text-align:center;border:1px solid var(--border)">LLMLingua-2</th>
+      <th style="padding:12px 16px;text-align:center;border:1px solid var(--border);color:var(--accent)">MinifyText ✦</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Architecture</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">ModernBERT dual-head</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">mBERT (2018)</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">ModernBERT triple-head</td>
+    </tr>
+    <tr style="background:rgba(255,255,255,.02);border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Token scores</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">Binary (0/1)</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">Binary (0/1)</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">Soft float [0, 1]</td>
+    </tr>
+    <tr style="border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Context window</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">8,192</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--red)">512 tokens</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">8,192 tokens</td>
+    </tr>
+    <tr style="background:rgba(255,255,255,.02);border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Code &amp; tech docs</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--red)">Poor</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--red)">Poor</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">Entity head + tech_doc prompt</td>
+    </tr>
+    <tr style="border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Labeling cost</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--red)">Cloud LLM API $$</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--red)">Cloud LLM API $$</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">Free via Ollama</td>
+    </tr>
+    <tr style="background:rgba(255,255,255,.02);border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Compression control</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">Fixed</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">Fixed ratio</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">Adjustable threshold</td>
+    </tr>
+    <tr style="border:1px solid var(--border)">
+      <td style="padding:10px 16px;border:1px solid var(--border);color:var(--muted)">Training datasets</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">8 datasets / 215K</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border)">1 dataset / 41K</td>
+      <td style="padding:10px 16px;text-align:center;border:1px solid var(--border);color:var(--green);font-weight:700">18 datasets / 1M+</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  MinifyText · Target Operating Model · Generated June 2026 ·
+  <code>outputs/minifytext-local/final</code> · ROUGE-L 0.71 (prototype)
+</footer>
+
+</body>
+</html>
